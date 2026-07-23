@@ -1,0 +1,138 @@
+{% include 'overall_header.html' %}
+
+<h1>{{ lang('ACP_DISCORD_NOTIFICATIONS') }}</h1>
+
+<p>{{ lang('DN_ACP_DESCRIPTION') }}</p>
+
+{% if not DN_CURL_AVAILABLE %}
+	<div class="errorbox">
+		<p>{{ lang('DN_MISSING_CURL') }}</p>
+	</div>
+{% endif %}
+
+<form id="acp_board" method="post" action="{{ U_ACTION }}">
+
+	<fieldset>
+		<legend>{{ lang('DN_WEBHOOK_DEFAULT') }}</legend>
+		<dl>
+			<dt><label>{{ lang('DN_USER_CREATE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_user_create" value="1" {% if DN_USER_CREATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_user_create" value="0" {% if not DN_USER_CREATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_USER_DELETE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_user_delete" value="1" {% if DN_USER_DELETE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_user_delete" value="0" {% if not DN_USER_DELETE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label for="dn_webhook_default">{{ lang('DN_WEBHOOK_DEFAULT') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_WEBHOOK_DEFAULT_DESCRIPTION') }}</span></dt>
+			<dd>
+				<select id="dn_webhook_default" name="dn_webhook_default">
+					<option value="">({{ lang('DISABLED') }})</option>
+					{% for webhook in loops.webhookrow %}
+						<option value="{{ webhook.ALIAS }}"{% if DN_DEFAULT_WEBHOOK == webhook.ALIAS %} selected{% endif %}>{{ webhook.ALIAS }}</option>
+					{% endfor %}
+				</select>
+			</dd>
+		</dl>
+	</fieldset>
+
+	<fieldset>
+		<legend>{{ lang('DN_TYPE_SETTINGS') }}</legend>
+		<p>{{ lang('DN_TYPE_DESCRIPTION') }}</p>
+		<dl>
+			<dt><label>{{ lang('DN_POST_CREATE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_create" value="1" {% if DN_POST_CREATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_create" value="0" {% if not DN_POST_CREATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_POST_UPDATE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_update" value="1" {% if DN_POST_UPDATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_update" value="0" {% if not DN_POST_UPDATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_POST_DELETE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_delete" value="1" {% if DN_POST_DELETE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_delete" value="0" {% if not DN_POST_DELETE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_POST_LOCK') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_lock" value="1" {% if DN_POST_LOCK %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_lock" value="0" {% if not DN_POST_LOCK %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_POST_UNLOCK') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_unlock" value="1" {% if DN_POST_UNLOCK %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_unlock" value="0" {% if not DN_POST_UNLOCK %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_POST_APPROVE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_approve" value="1" {% if DN_POST_APPROVE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_approve" value="0" {% if not DN_POST_APPROVE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_CREATE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_create" value="1" {% if DN_TOPIC_CREATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_create" value="0" {% if not DN_TOPIC_CREATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_UPDATE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_update" value="1" {% if DN_TOPIC_UPDATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_update" value="0" {% if not DN_TOPIC_UPDATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_DELETE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_delete" value="1" {% if DN_TOPIC_DELETE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_delete" value="0" {% if not DN_TOPIC_DELETE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_LOCK') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_lock" value="1" {% if DN_TOPIC_LOCK %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_lock" value="0" {% if not DN_TOPIC_LOCK %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_UNLOCK') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_unlock" value="1" {% if DN_TOPIC_UNLOCK %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_unlock" value="0" {% if not DN_TOPIC_UNLOCK %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
+			<dt><label>{{ lang('DN_TOPIC_APPROVE') ~ lang('COLON') }}</label></dt>
+			<dd><label><input type="radio" class="radio" name="dn_topic_approve" value="1" {% if DN_TOPIC_APPROVE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_topic_approve" value="0" {% if not DN_TOPIC_APPROVE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+	</fieldset>
+
+	<fieldset>
+		<legend>{{ lang('DN_FORUM_SETTINGS') }}</legend>
+		<p>{{ lang('DN_FORUM_DESCRIPTION') }}</p>
+		{% if loops.forumrow %}
+			{% for forum in loops.forumrow %}
+				{% if forum.S_IS_CAT %}
+					<p><strong>» {{ forum.FORUM_NAME }}</strong></p>
+				{% else %}
+					<dl>
+						<dt><i>{{ forum.PARENTS }}</i><label for="dn_forum_{{ forum.FORUM_ID }}">{{ forum.FORUM_NAME }}</label></dt>
+						<dd>
+							<select id="dn_forum_{{ forum.FORUM_ID }}" name="dn_forum[{{ forum.FORUM_ID }}]">
+								<option value="">({{ lang('DISABLED') }})</option>
+								{% for webhook in loops.webhookrow %}
+									<option value="{{ webhook.ALIAS }}"{% if forum.ALIAS == webhook.ALIAS %} selected{% endif %}>{{ webhook.ALIAS }}</option>
+								{% endfor %}
+							</select>
+						</dd>
+					</dl>
+				{% endif %}
+			{% else %}
+					<strong>{{ lang('NO_FORUMS') }}</strong>
+			{% endfor %}
+		{% endif %}
+	</fieldset>
+
+	<fieldset class="submit-buttons">
+		<input class="button1" type="submit" id="submit" name="submit" value="{{ lang('SUBMIT') }}" />&nbsp;
+		{{ S_FORM_TOKEN }}
+	</fieldset>
+
+</form>
+
+{% include 'overall_footer.html' %}

@@ -6,7 +6,7 @@
  * @license GNU General Public License, version 2 (GPL-2.0)
  */
 
-namespace roots\discordnotifications;
+namespace mober\discordnotifications;
 
 /**
  * Contains the core logic for formatting and sending notification message to Discord.
@@ -57,13 +57,7 @@ class notification_service
 	 */
 	public function is_notification_type_enabled($notification_type)
 	{
-		// Also check the global extension enabled setting. We don't generate any notifications if this is disabled
-		if ($this->config['discord_notifications_enabled'] == 1 && $this->config[$notification_type] == 1)
-		{
-			return true;
-		}
-
-		return false;
+		return $this->config['discord_notifications_enabled'] == 1 && $this->config[$notification_type] == 1;
 	}
 
 	/**
@@ -76,7 +70,7 @@ class notification_service
 	{
 		global $table_prefix;
 
-		if (is_numeric($forum_id) == false)
+		if (!is_numeric($forum_id))
 		{
 			return false;
 		}
@@ -87,12 +81,13 @@ class notification_service
 		}
 
 		// Query the forum table where forum notification settings are stored
-		$sql = "SELECT discord_notifications FROM " . FORUMS_TABLE . " WHERE forum_id = " . $this->db->sql_escape($forum_id);
+		$sql = "SELECT discord_notifications FROM " . FORUMS_TABLE . " WHERE forum_id = " . (int) $forum_id;
 		$result = $this->db->sql_query($sql);
 		$data = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if ($data['discord_notifications']) {
+		if ($data['discord_notifications'])
+		{
 			$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($data['discord_notifications']) . "'";
 			$result = $this->db->sql_query($sql);
 			$data2 = $this->db->sql_fetchrow($result);
@@ -119,21 +114,20 @@ class notification_service
 	 * Retrieves the name of a forum from the database when given an ID
 	 *
 	 * @param int $forum_id The ID of the forum to query
-	 * @return null|string The name of the forum, or NULL if not found
+	 * @return string|false The name of the forum, or false if not found
 	 */
 	public function query_forum_name($forum_id)
 	{
-		if (is_numeric($forum_id) == false)
+		if (!is_numeric($forum_id))
 		{
 			return null;
 		}
 
-		$sql = "SELECT forum_name from " . FORUMS_TABLE . " WHERE forum_id = " . $this->db->sql_escape($forum_id);
+		$sql = "SELECT forum_name from " . FORUMS_TABLE . " WHERE forum_id = " . (int) $forum_id;
 		$result = $this->db->sql_query($sql);
-		$data = $this->db->sql_fetchrow($result);
-		$name = $data['forum_name'];
+		$data = $this->db->sql_fetchfield('forum_name');
 		$this->db->sql_freeresult($result);
-		return $name;
+		return $data;
 	}
 
 	/**
@@ -144,12 +138,12 @@ class notification_service
 	 */
 	public function query_post_subject($post_id)
 	{
-		if (is_numeric($post_id) == false)
+		if (!is_numeric($post_id))
 		{
 			return null;
 		}
 
-		$sql = "SELECT post_subject from " . POSTS_TABLE . " WHERE post_id = " . $this->db->sql_escape($post_id);
+		$sql = "SELECT post_subject from " . POSTS_TABLE . " WHERE post_id = " . (int) $post_id;
 		$result = $this->db->sql_query($sql);
 		$data = $this->db->sql_fetchrow($result);
 		$subject = $data['post_subject'];
@@ -161,21 +155,20 @@ class notification_service
 	 * Retrieves the title of a topic from the database when given an ID
 	 *
 	 * @param int $topic_id The ID of the topic to query
-	 * @return null|string The name of the topic, or NULL if not found
+	 * @return string|false The name of the topic, or false if not found
 	 */
 	public function query_topic_title($topic_id)
 	{
-		if (is_numeric($topic_id) == false)
+		if (!is_numeric($topic_id))
 		{
 			return null;
 		}
 
-		$sql = "SELECT topic_title from " . TOPICS_TABLE . " WHERE topic_id = " . $this->db->sql_escape($topic_id);
+		$sql = "SELECT topic_title from " . TOPICS_TABLE . " WHERE topic_id = " . (int) $topic_id;
 		$result = $this->db->sql_query($sql);
-		$data = $this->db->sql_fetchrow($result);
-		$title = $data ? $data['topic_title'] : null;
+		$data = $this->db->sql_fetchfield('topic_title');
 		$this->db->sql_freeresult($result);
-		return $title;
+		return $data;
 	}
 
 	/**
@@ -187,16 +180,16 @@ class notification_service
 	 */
 	public function query_topic_details($topic_id)
 	{
-		if (is_numeric($topic_id) == false)
+		if (!is_numeric($topic_id))
 		{
-			return array();
+			return [];
 		}
 
 		$sql = "SELECT
 				f.forum_id, f.forum_name,
 				t.topic_id, t.topic_title, t.topic_poster, t.topic_first_post_id, t.topic_first_poster_name, t.topic_posts_approved, t.topic_visibility
 				FROM " . FORUMS_TABLE . " f, " . TOPICS_TABLE . " t
-				WHERE t.forum_id = f.forum_id and t.topic_id = " . $this->db->sql_escape($topic_id);
+				WHERE t.forum_id = f.forum_id and t.topic_id = " . (int) $topic_id;
 		$result = $this->db->sql_query($sql);
 		$data = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
@@ -208,21 +201,20 @@ class notification_service
 	 * Retrieves the name of a user from the database when given an ID
 	 *
 	 * @param int $user_id The ID of the user to query
-	 * @return null|string The name of the user, or NULL if not found
+	 * @return string|false The name of the user, or false if not found
 	 */
 	public function query_user_name($user_id)
 	{
-		if (is_numeric($user_id)) {
-			$sql    = "SELECT username from " . USERS_TABLE . " WHERE user_id = " . $this->db->sql_escape($user_id);
-			$result = $this->db->sql_query($sql);
-			$data   = $this->db->sql_fetchrow($result);
-			$this->db->sql_freeresult($result);
-			if ($data)
-			{
-				return $data['username'];
-			}
+		if (!is_numeric($user_id))
+		{
+			return false;
 		}
-		return null;
+
+		$sql = "SELECT username from " . USERS_TABLE . " WHERE user_id = " . (int) $user_id;
+		$result = $this->db->sql_query($sql);
+		$data = $this->db->sql_fetchfield('username');
+		$this->db->sql_freeresult($result);
+		return $data;
 	}
 
 	/**
@@ -232,14 +224,14 @@ class notification_service
 	 *
 	 * @param string      $color   The color to use in the notification (decimal value of a hexadecimal RGB code)
 	 * @param string      $message The message text to send.
-	 * @param null|string $footer  Text to place in the footer of the message. Optional.
 	 * @param null|string $webhook_url
+	 * @param null|string $footer  Text to place in the footer of the message. Optional.
 	 */
-	public function send_discord_notification($color, $message, $footer = null, $webhook_url = null)
+	public function send_discord_notification($color, $message, $webhook_url = null, $title = null, $preview = null, $footer = null)
 	{
 		global $table_prefix;
 
-		if ($this->config['discord_notifications_enabled'] == 0 || isset($message) == false)
+		if ($this->config['discord_notifications_enabled'] == 0 || !isset($message))
 		{
 			return;
 		}
@@ -248,7 +240,8 @@ class notification_service
 		if (is_null($webhook_url))
 		{
 			$default = $this->config['discord_notification_default_webhook'];
-			if ($default) {
+			if ($default)
+			{
 				$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($default) . "'";
 				$result = $this->db->sql_query($sql);
 				$data   = $this->db->sql_fetchrow($result);
@@ -256,7 +249,7 @@ class notification_service
 				$webhook_url = $data['url'];
 			}
 		}
-		$this->execute_discord_webhook($webhook_url, $color, $message, $footer);
+		$this->execute_discord_webhook($webhook_url, $color, $message, $title, $preview, $footer);
 	}
 
 	/**
@@ -270,12 +263,12 @@ class notification_service
 	 */
 	public function force_send_discord_notification($discord_webhook_url, $message)
 	{
-		if (!filter_var($discord_webhook_url, FILTER_VALIDATE_URL) || is_string($message) == false || $message == '')
+		if (!filter_var($discord_webhook_url, FILTER_VALIDATE_URL) || !is_string($message) || $message == '')
 		{
 			return false;
 		}
 
-		return $this->execute_discord_webhook($discord_webhook_url, self::DEFAULT_COLOR, $message, NULL);
+		return $this->execute_discord_webhook($discord_webhook_url, self::DEFAULT_COLOR, $message);
 	}
 
 	/**
@@ -288,26 +281,29 @@ class notification_service
 	 * @param string      $color               Color to set for the message. Should be a positive non-zero integer
 	 *                                         representing a hex color code.
 	 * @param string      $message             The message text to send. Must be a non-empty string.
-	 * @param null|string $footer              The text to place in the footer. Optional. Must be a non-empty string.
+	 * @param string      $title               Title of the preview (for example "Preview" or "Reason"). Optional.
+	 * @param string      $preview             Content of the preview. Optional.
+	 * @param string      $footer              The text to place in the footer. Optional.
 	 * @return bool indicating whether the message transmission resulted in success or failure.
 	 * @see https://discordapp.com/developers/docs/resources/webhook#execute-webhook
+	 * @see https://discord.com/developers/docs/resources/channel#embed-object
 	 */
-	private function execute_discord_webhook($discord_webhook_url, $color, $message, $footer = null)
+	private function execute_discord_webhook($discord_webhook_url, $color, $message, $title = null, $preview = null, $footer = null)
 	{
-		if (isset($discord_webhook_url) == false || $discord_webhook_url === '')
+		if (!isset($discord_webhook_url) || $discord_webhook_url === '')
 		{
 			return false;
 		}
-		if (is_integer($color) == false || $color < 0)
+		if (!is_integer($color) || $color < 0)
 		{
 			// Use the default color if we did not receive a valid color value
 			$color = self::DEFAULT_COLOR;
 		}
-		if (is_string($message) == false || $message == '')
+		if (!is_string($message) || $message == '')
 		{
 			return false;
 		}
-		if (isset($footer) == true && (is_string($footer) == false || $footer == ''))
+		if (isset($footer) && (!is_string($footer) || $footer == ''))
 		{
 			return false;
 		}
@@ -343,27 +339,48 @@ class notification_service
 		// Place the message inside the JSON structure that Discord expects to receive at the REST endpoint.
 
 		$embed = [
-			"color"       => $color,
-			"description" => $message
+			'timestamp'		=> date('c', time()),
+			'color'			=> $color,
+			'description'	=> $message,
 		];
 
-		if (isset($footer)) {
-			$embed["footer"] = ["text" => $footer];
+		if (isset($footer))
+		{
+			$embed['footer'] = [
+				'text' => $footer,
+			];
+		}
+
+		if (isset($title) && isset($preview))
+		{
+			$title = trim($title);
+			$preview = trim($preview);
+			if ($title !== '' && $preview !== '')
+			{
+				$embed['fields'] = [
+					[
+						'name'		=> $title,
+						'value'		=> $preview,
+						'inline'	=> false,
+					],
+				];
+			}
 		}
 
 		$payload = [
-			'embeds' => [$embed]
+			'embeds' => [$embed],
 		];
 
 		$json = \json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		if ($json === false) {
+		if ($json === false)
+		{
 			$this->log->add('admin', ANONYMOUS, '127.0.0.1', 'ACP_DISCORD_NOTIFICATIONS_JSON_ERROR', time(), [json_last_error_msg()]);
 			return false;
 		}
 
 		// Use the CURL library to transmit the message via a POST operation to the webhook URL.
 		$h = curl_init();
-		curl_setopt($h, CURLOPT_HTTPHEADER, array('Content-type: application/json'));
+		curl_setopt($h, CURLOPT_HTTPHEADER, ['Content-type: application/json']);
 		curl_setopt($h, CURLOPT_URL, $discord_webhook_url);
 		curl_setopt($h, CURLOPT_POST, 1);
 		curl_setopt($h, CURLOPT_POSTFIELDS, $json);
@@ -376,12 +393,16 @@ class notification_service
 		curl_close($h);
 
 		// TODO: Retry?
-		if ($error == 0) {
-			if ($status < 200 || $status > 299) {
+		if ($error == 0)
+		{
+			if ($status < 200 || $status > 299)
+			{
 				$this->log->add('admin', ANONYMOUS, '127.0.0.1', 'ACP_DISCORD_NOTIFICATIONS_WEBHOOK_ERROR', time(), [$status]);
 				return false;
 			}
-		} else {
+		}
+		else
+		{
 			$this->log->add('admin', ANONYMOUS, '127.0.0.1', 'ACP_DISCORD_NOTIFICATIONS_CURL_ERROR', time(), [$error]);
 			return false;
 		}
