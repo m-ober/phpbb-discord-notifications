@@ -1,32 +1,55 @@
 name: Package
 
 on:
-    workflow_dispatch:
+    workflow_dispatch:   # Manual runs build the zip and attach it to the run, without a release
     push:
         tags:
             - '*'
+
+permissions:
+    contents: write      # Needed to create the release
 
 jobs:
     package:
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
-            - name: Prepare build
-              run: |
-                  mkdir build
-
-            - uses: php-actions/composer@v6
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
               with:
-                  php_version: 7.2
+                  php-version: '7.2'
+                  tools: composer
+                  coverage: none
+
+            - name: Check tag matches composer.json version
+              if: startsWith(github.ref, 'refs/tags/')
+              run: |
+                  version=$(php -r 'echo json_decode(file_get_contents("composer.json"))->version;')
+                  tag="$GITHUB_REF_NAME"
+                  if [ "${tag,,}" != "${version,,}" ]; then
+                      echo "::error::Tag '$tag' does not match composer.json version '$version'"
+                      exit 1
+                  fi
+
+            - name: Install dependencies
+              run: composer install --no-interaction --no-progress
 
             - name: Build
-              run: |
-                  vendor/bin/phing
+              run: vendor/bin/phing
+
+            - name: Upload package
+              if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+              uses: actions/upload-artifact@v7
+              with:
+                  name: package
+                  path: build/upload/*.zip
+                  if-no-files-found: error
 
             - name: Release
-              uses: softprops/action-gh-release@v1
+              if: startsWith(github.ref, 'refs/tags/')
+              uses: softprops/action-gh-release@v3
               with:
                   draft: true
                   fail_on_unmatched_files: true
