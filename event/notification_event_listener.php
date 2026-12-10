@@ -175,7 +175,7 @@ class notification_event_listener implements EventSubscriberInterface
 		// Extensions calling submit_post() directly (e.g. Contact Admin) only pass the keys required for their mode, so
 		// everything beyond those must be treated as optional.
 		$data = $event['data'];
-		if ($event['post_visibility'] === 0 || ($data['topic_visibility'] ?? null) === 0 || ($data['post_visibility'] ?? null) === 0)
+		if ($this->is_hidden($event['post_visibility']) || $this->is_hidden($data['topic_visibility'] ?? null) || $this->is_hidden($data['post_visibility'] ?? null))
 		{
 			return;
 		}
@@ -250,7 +250,9 @@ class notification_event_listener implements EventSubscriberInterface
 	public function handle_post_delete_action($event)
 	{
 		// Check for visibility of the post/topic. We don't send notifications for content that is hidden from normal users.
-		if ($event['data']['topic_visibility'] == 0 || $event['data']['post_visibility'] == 0)
+		// If the caller did not provide the visibility we cannot tell, so we stay silent.
+		$data = $event['data'];
+		if (!isset($data['topic_visibility'], $data['post_visibility']) || $this->is_hidden($data['topic_visibility']) || $this->is_hidden($data['post_visibility']))
 		{
 			return;
 		}
@@ -316,7 +318,7 @@ class notification_event_listener implements EventSubscriberInterface
 		$query_data = $this->notification_service->query_topic_details($topic_id);
 
 		// Check for visibility of the topic. We don't send notifications for content that is hidden from normal users.
-		if ($query_data['topic_visibility'] == 0)
+		if (empty($query_data) || $this->is_hidden($query_data['topic_visibility']))
 		{
 			return;
 		}
@@ -997,6 +999,19 @@ class notification_event_listener implements EventSubscriberInterface
 	// ----------------------------------------------------------------------------
 	// ----------------------------- Helper Functions -----------------------------
 	// ----------------------------------------------------------------------------
+
+	/**
+	 * Whether content with the given visibility is hidden from normal users: anything but ITEM_APPROVED, i.e. also
+	 * soft-deleted (ITEM_DELETED) and edited content awaiting re-approval (ITEM_REAPPROVE). Values read from the
+	 * database arrive as strings, hence the cast.
+	 *
+	 * @param mixed $visibility Visibility value; null or false means it is unknown (not provided by the caller)
+	 * @return bool
+	 */
+	private function is_hidden($visibility)
+	{
+		return $visibility !== null && $visibility !== false && (int) $visibility !== ITEM_APPROVED;
+	}
 
 	/**
 	 * The Discord webhook api does not accept urlencoded text. This function replaces problematic characters.
