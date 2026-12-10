@@ -3,13 +3,13 @@
 	"type": "phpbb-extension",
 	"description": "Publishes forum event notifications to a Discord server channel",
 	"homepage": "https://github.com/m-ober/phpbb-discord-notifications",
-	"version": "3.0.8",
+	"version": "3.0.9",
 	"keywords": [
 		"phpbb",
 		"extension",
 		"discord"
 	],
-	"time": "2021-12-16",
+	"time": "2026-12-10",
 	"license": "GPL-2.0-only",
 	"authors": [
 		{
