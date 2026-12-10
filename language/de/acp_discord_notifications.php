@@ -80,5 +80,6 @@ $lang = array_merge($lang, array(
 	// Success/Failure messages that can be generated once the user saves
 	'DN_SETTINGS_SAVED'				=> 'Einstellungen aktualisiert.',
 	'DN_WEBHOOK_URL_INVALID'		=> 'Die Webhook-URL ist ungültig. Bitte überprüfe die Konfiguration.',
+	'DN_WEBHOOK_ALIAS_EXISTS'		=> 'Ein Eintrag mit dem Alias „%s“ existiert bereits. Bitte wähle einen anderen Alias.',
 	'DN_POST_PREVIEW_INVALID'		=> 'Länge der Vorschau muss zwischen %1$d und %2$d Zeichen sein (oder 0 zum Deaktivieren der Vorschau).',
 ));

@@ -80,5 +80,6 @@ $lang = array_merge($lang, array(
 	// Success/Failure messages that can be generated once the user saves
 	'DN_SETTINGS_SAVED'				=> 'Discord Notification settings modified successfully.',
 	'DN_WEBHOOK_URL_INVALID'		=> 'Discord webhook URL must be a full and valid URL.',
+	'DN_WEBHOOK_ALIAS_EXISTS'		=> 'An entry with the alias “%s” already exists. Please choose a different alias.',
 	'DN_POST_PREVIEW_INVALID'		=> 'Post preview length must be a number between %1$d and %2$d, or 0 to disable previews.',
 ));

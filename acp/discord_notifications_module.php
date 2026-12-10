@@ -300,6 +300,17 @@ class discord_notifications_module
 			{
 				trigger_error($this->language->lang('DN_WEBHOOK_URL_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
 			}
+
+			// The alias is the primary key, so inserting an existing one would fail with an SQL error
+			$sql = "SELECT alias FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($new_alias) . "'";
+			$result = $this->db->sql_query_limit($sql, 1);
+			$alias_exists = $this->db->sql_fetchrow($result) !== false;
+			$this->db->sql_freeresult($result);
+			if ($alias_exists)
+			{
+				trigger_error($this->language->lang('DN_WEBHOOK_ALIAS_EXISTS', $new_alias) . adm_back_link($this->u_action), E_USER_WARNING);
+			}
+
 			$sql = "INSERT INTO {$table_prefix}discord_webhooks(alias, url) VALUES('" . $this->db->sql_escape($new_alias) . "', '" . $this->db->sql_escape($new_url) . "')";
 			$this->db->sql_query($sql);
 		}
