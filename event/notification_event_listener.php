@@ -43,6 +43,9 @@ class notification_event_listener implements EventSubscriberInterface
 	/** @var \mober\discordnotifications\notification_service */
 	protected $notification_service;
 
+	/** @var \phpbb\user */
+	protected $user;
+
 	/** @var string php file extension  */
 	protected $php_ext;
 
@@ -51,17 +54,20 @@ class notification_event_listener implements EventSubscriberInterface
 	 *
 	 * @param \phpbb\language\language                         $language
 	 * @param \mober\discordnotifications\notification_service $notification_service
+	 * @param \phpbb\user                                      $user
 	 * @param string                                           $php_ext
 	 * @access public
 	 */
 	public function __construct(
 		\phpbb\language\language $language,
 		\mober\discordnotifications\notification_service $notification_service,
+		\phpbb\user $user,
 		$php_ext
 	)
 	{
 		$this->language = $language;
 		$this->notification_service = $notification_service;
+		$this->user = $user;
 		$this->php_ext = $php_ext;
 
 		// Add notifications text from the langauge file
@@ -166,21 +172,25 @@ class notification_event_listener implements EventSubscriberInterface
 		// Check for visibility of the post/topic. We don't send notifications for content that are hidden from normal users.
 		// Note that there are three visibility settings here. The first is the post visibility when it is generated. For example,
 		// users may require moderator approval before their posts appear. The other two are the existing visibility status of the topic and post.
-		if ($event['post_visibility'] === 0 || $event['data']['topic_visibility'] === 0 || $event['data']['post_visibility'] === 0)
+		// Extensions calling submit_post() directly (e.g. Contact Admin) only pass the keys required for their mode, so
+		// everything beyond those must be treated as optional.
+		$data = $event['data'];
+		if ($event['post_visibility'] === 0 || ($data['topic_visibility'] ?? null) === 0 || ($data['post_visibility'] ?? null) === 0)
 		{
 			return;
 		}
 
 		// Verify that the forum that the post submit action happened in has notifications enabled. If not, we have nothing further to do.
-		$webhook_url = $this->notification_service->get_forum_notification_url($event['data']['forum_id']);
+		$webhook_url = $this->notification_service->get_forum_notification_url($data['forum_id']);
 		if (!$webhook_url)
 		{
 			return;
 		}
 
-		// Build an array of the event data that we may need to pass along to the function that will construct the notification message
+		// Build an array of the event data that we may need to pass along to the function that will construct the notification message.
+		// For new posts submit_post() stores the current user as poster, so fall back to that if the caller did not pass poster_id.
 		$post_data = [
-			'user_id'			=> $event['data']['poster_id'],
+			'user_id'			=> $data['poster_id'] ?? (int) $this->user->data['user_id'],
 			'user_name'			=> $event['username'],
 			'forum_id'			=> $event['data']['forum_id'],
 			'forum_name'		=> $event['data']['forum_name'],
@@ -188,9 +198,9 @@ class notification_event_listener implements EventSubscriberInterface
 			'topic_title'		=> $event['data']['topic_title'],
 			'post_id'			=> $event['data']['post_id'],
 			'post_title'		=> $event['subject'],
-			'edit_user_id'		=> $event['data']['post_edit_user'],
+			'edit_user_id'		=> $data['post_edit_user'] ?? 0,
 			'edit_user_name'	=> $this->language->lang('UNKNOWN_USER'),
-			'edit_reason'		=> $event['data']['post_edit_reason'],
+			'edit_reason'		=> $data['post_edit_reason'] ?? '',
 			'content'			=> $event['data']['message'],
 		];
 
