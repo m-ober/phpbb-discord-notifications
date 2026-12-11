@@ -10,31 +10,32 @@
 	</div>
 {% endif %}
 
-<form id="dn_webhooks" method="post" action="{{ U_ACTION }}">
-	<fieldset>
-		<legend>{{ lang('DN_WEBHOOK_SETTINGS') }}</legend>
-		<p>{{ lang('DN_WEBHOOK_SETTINGS_DESCRIPTION') }}</p>
-		{% if loops.webhookrow %}
+<fieldset>
+	<legend>{{ lang('DN_WEBHOOK_SETTINGS') }}</legend>
+	<p>{{ lang('DN_WEBHOOK_SETTINGS_DESCRIPTION') }}</p>
+	<table class="table1 zebra-table">
+		<thead>
+			<tr>
+				<th>{{ lang('DN_WEBHOOK_ALIAS') }}</th>
+				<th>{{ lang('DN_WEBHOOK_NEW_URL') }}</th>
+				<th>{{ lang('ACTION') }}</th>
+			</tr>
+		</thead>
+		<tbody>
 			{% for webhook in loops.webhookrow %}
-				<dl>
-					<dt><label for="dn_webhook_{{ webhook.ALIAS }}">{{ webhook.ALIAS }}</label></dt>
-					<dd>
-						<input type="text" size="100" maxlength="255" id="dn_webhook_{{ webhook.ALIAS }}" name="dn_webhook[{{ webhook.ALIAS }}]" value="{{ webhook.URL }}" required />
-						<input type="submit" name="action_delete_alias[{{ webhook.ALIAS }}]" value="{{ lang('DELETE') }}" class="button2" formnovalidate onclick="return confirm('{{ lang('CONFIRM_OPERATION') }}');">
-					</dd>
-				</dl>
+				<tr>
+					<td><strong>{{ webhook.ALIAS }}</strong></td>
+					<td>{{ webhook.URL_SHORT }}</td>
+					<td class="actions"><a href="{{ webhook.U_EDIT }}">{{ ICON_EDIT }}</a> <a href="{{ webhook.U_DELETE }}" data-ajax="row_delete">{{ ICON_DELETE }}</a></td>
+				</tr>
+			{% else %}
+				<tr class="row3">
+					<td colspan="3">{{ lang('DN_NO_WEBHOOKS') }}</td>
+				</tr>
 			{% endfor %}
-		{% else %}
-			<p><strong>{{ lang('DN_NO_WEBHOOKS') }}</strong></p>
-		{% endif %}
-		{% if loops.webhookrow %}
-			<p class="submit-buttons">
-				<input class="button1" type="submit" id="submit" name="submit" value="{{ lang('SUBMIT') }}" />
-			</p>
-		{% endif %}
-		{{ S_FORM_TOKEN }}
-	</fieldset>
-</form>
+		</tbody>
+	</table>
+</fieldset>
 
 <form id="dn_webhook_new" method="post" action="{{ U_ACTION }}">
 	<fieldset>

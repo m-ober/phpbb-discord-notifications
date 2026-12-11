@@ -1,0 +1,25 @@
+{% include 'overall_header.html' %}
+
+<a href="{{ U_BACK }}" style="float: {{ S_CONTENT_FLOW_END }};">&laquo; {{ lang('BACK') }}</a>
+
+<h1>{{ lang('ACP_DISCORD_NOTIFICATIONS') }}</h1>
+
+<p>{{ lang('DN_ACP_DESCRIPTION') }}</p>
+
+<form id="dn_webhook_edit" method="post" action="{{ U_EDIT_ACTION }}">
+	<fieldset>
+		<legend>{{ DN_WEBHOOK_ALIAS }}</legend>
+		<dl>
+			<dt><label for="dn_webhook_url">{{ lang('DN_WEBHOOK_NEW_URL') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_WEBHOOK_NEW_URL_DESCRIPTION') }}</span></dt>
+			<dd>
+				<input id="dn_webhook_url" name="dn_webhook_url" type="text" value="{{ DN_WEBHOOK_URL }}" size="100" maxlength="255" required />
+			</dd>
+		</dl>
+		<p class="submit-buttons">
+			<input class="button1" type="submit" id="submit" name="submit" value="{{ lang('SUBMIT') }}" />
+		</p>
+		{{ S_FORM_TOKEN }}
+	</fieldset>
+</form>
+
+{% include 'overall_footer.html' %}

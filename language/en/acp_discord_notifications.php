@@ -50,6 +50,7 @@ $lang = array_merge($lang, array(
 	'DN_WEBHOOK_DEFAULT'			=> 'Global Events',
 	'DN_WEBHOOK_DEFAULT_DESCRIPTION' => 'Webhook for global events not related to a specific forum, e.g. user creation/deletion',
 	'DN_NO_WEBHOOKS'				=> 'No entries exist.',
+	'DN_WEBHOOK_ALIAS'				=> 'Alias',
 
 	'DN_TYPE_SETTINGS'				=> 'Notification Types',
 	'DN_TYPE_DESCRIPTION'			=> 'Select which types of notifications should generate messages that get sent to Discord',

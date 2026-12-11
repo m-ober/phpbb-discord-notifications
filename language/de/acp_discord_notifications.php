@@ -50,6 +50,7 @@ $lang = array_merge($lang, array(
 	'DN_WEBHOOK_DEFAULT'			=> 'Forenübergreifende Ereignisse',
 	'DN_WEBHOOK_DEFAULT_DESCRIPTION' => 'Webhook für Ereignisse, die nicht zu einem bestimmten Forum gehören (z.B. Benutzer erstellt/gelöscht)',
 	'DN_NO_WEBHOOKS'				=> 'Noch kein Webhook hinterlegt.',
+	'DN_WEBHOOK_ALIAS'				=> 'Alias',
 
 	'DN_TYPE_SETTINGS'				=> 'Benachrichtigungstypen',
 	'DN_TYPE_DESCRIPTION'			=> 'Wähle aus, welche Ereignisse eine Benachrichtigung auslösen sollen.',

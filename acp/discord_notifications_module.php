@@ -83,14 +83,24 @@ class discord_notifications_module
 		{
 			case 'webhooks':
 				$this->tpl_name = 'acp_discord_notifications_webhooks';
+				$action = $this->request->variable('action', '');
 
-				if ($this->request->is_set_post('action_send_test_message'))
+				if ($action === 'edit')
+				{
+					// An unknown alias (for example one deleted in another tab) shows the list again
+					if ($this->process_edit_webhook())
+					{
+						$this->tpl_name = 'acp_discord_notifications_webhook_edit';
+						break;
+					}
+				}
+				else if ($this->request->is_set_post('action_send_test_message'))
 				{
 					$this->process_send_test_message();
 				}
-				else if ($this->request->is_set_post('action_delete_alias'))
+				else if ($action === 'delete')
 				{
-					$this->process_delete_alias();
+					$this->process_delete_webhook($id, $mode);
 				}
 				else if ($this->request->is_set_post('submit'))
 				{
@@ -218,22 +228,135 @@ class discord_notifications_module
 		}
 	}
 
-	private function process_delete_alias()
+	/**
+	 * Deletes a webhook after the user confirmed it, and removes it from all forum mappings.
+	 *
+	 * @param string $id   The module ID, needed to return to this module from the confirmation page
+	 * @param string $mode The module mode, needed to return to this module from the confirmation page
+	 */
+	private function process_delete_webhook($id, $mode)
 	{
 		global $table_prefix;
 
-		$this->validate_post_request();
+		$alias = $this->request->variable('alias', '', true);
+		if ($this->get_webhook_url($alias) === false)
+		{
+			return;
+		}
 
-		$delete_alias = $this->request->variable('action_delete_alias',  ['' => ''], true);
-		foreach ($delete_alias as $alias => $url)
+		if (confirm_box(true))
 		{
 			$sql = "DELETE FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
 			$this->db->sql_query($sql);
 
 			$sql = "UPDATE " . FORUMS_TABLE . " SET discord_notifications = '' WHERE discord_notifications = '" . $this->db->sql_escape($alias) . "'";
 			$this->db->sql_query($sql);
+
+			if ($this->config['discord_notification_default_webhook'] === $alias)
+			{
+				$this->config->set('discord_notification_default_webhook', '');
+			}
+
+			$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
+			$this->cache->destroy('mober_discord_notifications');
+
+			if ($this->request->is_ajax())
+			{
+				$json_response = new \phpbb\json_response;
+				$json_response->send([
+					'MESSAGE_TITLE'	=> $this->language->lang('INFORMATION'),
+					'MESSAGE_TEXT'	=> $this->language->lang('DN_SETTINGS_SAVED'),
+					'REFRESH_DATA'	=> ['time' => 3],
+				]);
+			}
+			trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
 		}
-		trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+		else
+		{
+			// Returns without doing anything when the user cancelled, so the list is shown again
+			confirm_box(false, $this->language->lang('CONFIRM_OPERATION'), build_hidden_fields([
+				'i'			=> $id,
+				'mode'		=> $mode,
+				'action'	=> 'delete',
+				'alias'		=> $alias,
+			]));
+		}
+	}
+
+	/**
+	 * Shows the page for editing the URL of a webhook, and saves it when that page is submitted.
+	 *
+	 * @return bool false if there is no webhook with the requested alias
+	 */
+	private function process_edit_webhook()
+	{
+		global $table_prefix;
+
+		$alias = $this->request->variable('alias', '', true);
+		$url = $this->get_webhook_url($alias);
+		if ($url === false)
+		{
+			return false;
+		}
+		$u_edit = $this->u_action . '&amp;action=edit&amp;alias=' . urlencode(htmlspecialchars_decode($alias, ENT_COMPAT));
+
+		if ($this->request->is_set_post('submit'))
+		{
+			$this->validate_post_request();
+
+			$url = $this->request->variable('dn_webhook_url', '');
+			if (!$this->validate_url($url))
+			{
+				trigger_error($this->language->lang('DN_WEBHOOK_URL_INVALID') . adm_back_link($u_edit), E_USER_WARNING);
+			}
+
+			$sql = "UPDATE {$table_prefix}discord_webhooks SET url = '" . $this->db->sql_escape($url) . "' WHERE alias = '" . $this->db->sql_escape($alias) . "'";
+			$this->db->sql_query($sql);
+
+			$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
+			$this->cache->destroy('mober_discord_notifications');
+
+			trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+		}
+
+		$this->template->assign_vars([
+			'DN_WEBHOOK_ALIAS'	=> $alias,
+			'DN_WEBHOOK_URL'	=> $url,
+			'U_EDIT_ACTION'		=> $u_edit,
+			'U_BACK'			=> $this->u_action,
+		]);
+
+		return true;
+	}
+
+	/**
+	 * Returns the URL of a webhook.
+	 *
+	 * @param string $alias
+	 * @return string|false false if there is no webhook with that alias
+	 */
+	private function get_webhook_url($alias)
+	{
+		global $table_prefix;
+
+		$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
+		$result = $this->db->sql_query($sql);
+		$row = $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+
+		return $row === false ? false : $row['url'];
+	}
+
+	/**
+	 * Shortens a webhook URL for display, so the secret token is not shown: keeps only the scheme and host.
+	 *
+	 * @param string $url A URL that passed validate_url()
+	 * @return string
+	 */
+	private function shorten_webhook_url($url)
+	{
+		$info = parse_url($url);
+		return $info['scheme'] . '://' . $info['host'] . (isset($info['port']) ? ':' . $info['port'] : '') . '/…';
 	}
 
 	private function process_settings_form_submit()
@@ -315,22 +438,6 @@ class discord_notifications_module
 			$this->db->sql_query($sql);
 		}
 
-		// Update existing entries
-		$webhook_configuration = $this->request->variable('dn_webhook', ['' => ''], true);
-		// Validate all entries before updating
-		foreach ($webhook_configuration as $url)
-		{
-			if (!$this->validate_url($url))
-			{
-				trigger_error($this->language->lang('DN_WEBHOOK_URL_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
-			}
-		}
-		foreach ($webhook_configuration as $alias => $url)
-		{
-			$sql = "UPDATE {$table_prefix}discord_webhooks SET url = '" . $this->db->sql_escape($url) . "' WHERE alias = '" . $this->db->sql_escape($alias) . "'";
-			$this->db->sql_query($sql);
-		}
-
 		// Log the settings change
 		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
 		// Destroy any cached discord notification data
@@ -388,9 +495,12 @@ class discord_notifications_module
 
 		while ($row = $this->db->sql_fetchrow($result))
 		{
+			$u_alias = urlencode(htmlspecialchars_decode($row['alias'], ENT_COMPAT));
 			$tpl_row = [
-				'ALIAS'	=> $row['alias'],
-				'URL'	=> $row['url'],
+				'ALIAS'		=> $row['alias'],
+				'URL_SHORT'	=> $this->shorten_webhook_url($row['url']),
+				'U_EDIT'	=> $this->u_action . '&amp;action=edit&amp;alias=' . $u_alias,
+				'U_DELETE'	=> $this->u_action . '&amp;action=delete&amp;alias=' . $u_alias,
 			];
 			$this->template->assign_block_vars('webhookrow', $tpl_row);
 		}
