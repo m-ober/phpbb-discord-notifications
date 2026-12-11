@@ -71,8 +71,6 @@ class notification_service
 	 */
 	public function get_forum_notification_url($forum_id)
 	{
-		global $table_prefix;
-
 		if (!is_numeric($forum_id))
 		{
 			return false;
@@ -108,17 +106,30 @@ class notification_service
 		}
 		$this->db->sql_freeresult($result);
 
-		if ($alias !== '')
-		{
-			$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
-			$result = $this->db->sql_query($sql);
-			$data = $this->db->sql_fetchrow($result);
-			$this->db->sql_freeresult($result);
+		return $this->get_webhook_url($alias);
+	}
 
-			return $data ? $data['url'] : false;
+	/**
+	 * Returns the URL of a webhook.
+	 *
+	 * @param string $alias
+	 * @return string|false false if the alias is empty or there is no webhook with that alias
+	 */
+	public function get_webhook_url($alias)
+	{
+		global $table_prefix;
+
+		if ($alias === '')
+		{
+			return false;
 		}
 
-		return false;
+		$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
+		$result = $this->db->sql_query($sql);
+		$row = $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+
+		return $row === false ? false : $row['url'];
 	}
 
 	/**
@@ -251,8 +262,6 @@ class notification_service
 	 */
 	public function send_discord_notification($color, $message, $webhook_url = null, $title = null, $preview = null, $footer = null)
 	{
-		global $table_prefix;
-
 		if ($this->config['discord_notifications_enabled'] == 0 || !isset($message))
 		{
 			return;
@@ -261,14 +270,10 @@ class notification_service
 		// Note that the value stored in the config table will always be a valid URL when discord_notifications_enabled is set
 		if (is_null($webhook_url))
 		{
-			$default = $this->config['discord_notification_default_webhook'];
-			if ($default)
+			$webhook_url = $this->get_webhook_url($this->config['discord_notification_default_webhook']);
+			if ($webhook_url === false)
 			{
-				$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($default) . "'";
-				$result = $this->db->sql_query($sql);
-				$data   = $this->db->sql_fetchrow($result);
-				$this->db->sql_freeresult($result);
-				$webhook_url = $data['url'];
+				return;
 			}
 		}
 		$this->execute_discord_webhook($webhook_url, $color, $message, $title, $preview, $footer);

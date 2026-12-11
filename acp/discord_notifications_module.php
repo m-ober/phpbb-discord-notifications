@@ -48,6 +48,9 @@ class discord_notifications_module
 	/** @var \phpbb\log\log */
 	protected $log;
 
+	/** @var \mober\discordnotifications\notification_service */
+	protected $notification_service;
+
 	/** @var \phpbb\request\request */
 	protected $request;
 
@@ -69,6 +72,7 @@ class discord_notifications_module
 		$this->db = $phpbb_container->get('dbal.conn');
 		$this->language = $phpbb_container->get('language');
 		$this->log = $phpbb_container->get('log');
+		$this->notification_service = $phpbb_container->get('mober.discordnotifications.notification_service');
 		$this->request = $phpbb_container->get('request');
 		$this->template = $phpbb_container->get('template');
 		$this->user = $phpbb_container->get('user');
@@ -194,8 +198,6 @@ class discord_notifications_module
 	 */
 	private function process_send_test_message()
 	{
-		global $table_prefix, $phpbb_container;
-
 		$this->validate_post_request();
 
 		$webhook = $this->request->variable('dn_test_webhook', '', true);
@@ -206,18 +208,14 @@ class discord_notifications_module
 		{
 			trigger_error($this->language->lang('DN_TEST_BAD_MESSAGE') . adm_back_link($this->u_action), E_USER_WARNING);
 		}
-		if ($webhook == '')
+		// Empty if no webhook was selected; unknown if it was deleted in another tab
+		$url = $this->notification_service->get_webhook_url($webhook);
+		if ($url === false)
 		{
 			trigger_error($this->language->lang('DN_TEST_BAD_WEBHOOK') . adm_back_link($this->u_action), E_USER_WARNING);
 		}
 
-		$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($webhook) . "'";
-		$result = $this->db->sql_query($sql);
-		$data = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		$notification_service = $phpbb_container->get('mober.discordnotifications.notification_service');
-		$result = $notification_service->force_send_discord_notification($data['url'], $test_message);
+		$result = $this->notification_service->force_send_discord_notification($url, $test_message);
 		if ($result)
 		{
 			trigger_error($this->language->lang('DN_TEST_SUCCESS') . adm_back_link($this->u_action));
@@ -239,7 +237,7 @@ class discord_notifications_module
 		global $table_prefix;
 
 		$alias = $this->request->variable('alias', '', true);
-		if ($this->get_webhook_url($alias) === false)
+		if ($this->notification_service->get_webhook_url($alias) === false)
 		{
 			return;
 		}
@@ -294,7 +292,7 @@ class discord_notifications_module
 		global $table_prefix;
 
 		$alias = $this->request->variable('alias', '', true);
-		$url = $this->get_webhook_url($alias);
+		$url = $this->notification_service->get_webhook_url($alias);
 		if ($url === false)
 		{
 			return false;
@@ -370,24 +368,6 @@ class discord_notifications_module
 		]);
 
 		return true;
-	}
-
-	/**
-	 * Returns the URL of a webhook.
-	 *
-	 * @param string $alias
-	 * @return string|false false if there is no webhook with that alias
-	 */
-	private function get_webhook_url($alias)
-	{
-		global $table_prefix;
-
-		$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
-		$result = $this->db->sql_query($sql);
-		$row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		return $row === false ? false : $row['url'];
 	}
 
 	/**
