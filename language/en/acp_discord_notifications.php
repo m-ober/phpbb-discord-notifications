@@ -69,7 +69,8 @@ $lang = array_merge($lang, array(
 	'DN_USER_DELETE'				=> 'User deleted',
 
 	'DN_FORUM_SETTINGS'				=> 'Notification Forums',
-	'DN_FORUM_DESCRIPTION'			=> 'Select which forums should generate notifications for forum-specific events, such as those related to posts and topics',
+	'DN_FORUM_DESCRIPTION'			=> 'Select which forums should generate notifications for forum-specific events, such as those related to posts and topics. A webhook selected for a category is used for all forums in that category, and the settings of those forums are ignored.',
+	'DN_CATEGORY_PER_FORUM'			=> 'Per forum',
 
 	// Messages that appear after a user tries to send a test message
 	'DN_TEST_SUCCESS'				=> 'Success! Check your Discord server and you should see the test message displayed there.',

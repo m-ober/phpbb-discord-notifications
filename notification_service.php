@@ -63,6 +63,9 @@ class notification_service
 	/**
 	 * Check whether notifications that occur on a specific forum should be generated
 	 *
+	 * A webhook mapped to a category applies to every forum below it and overrides the forums' own mappings.
+	 * With nested categories, the topmost category that has a webhook wins.
+	 *
 	 * @param int $forum_id The ID of the forum to check
 	 * @return string|false
 	 */
@@ -80,20 +83,39 @@ class notification_service
 			return false;
 		}
 
-		// Query the forum table where forum notification settings are stored
-		$sql = "SELECT discord_notifications FROM " . FORUMS_TABLE . " WHERE forum_id = " . (int) $forum_id;
+		// Fetch the forum and all of its ancestors, from the root down to the forum itself
+		$sql = 'SELECT f2.forum_id, f2.forum_type, f2.discord_notifications
+			FROM ' . FORUMS_TABLE . ' f1, ' . FORUMS_TABLE . ' f2
+			WHERE f1.forum_id = ' . (int) $forum_id . '
+				AND f2.left_id <= f1.left_id
+				AND f2.right_id >= f1.right_id
+			ORDER BY f2.left_id';
 		$result = $this->db->sql_query($sql);
-		$data = $this->db->sql_fetchrow($result);
+
+		$alias = '';
+		while ($row = $this->db->sql_fetchrow($result))
+		{
+			if ($row['forum_type'] == FORUM_CAT && $row['discord_notifications'] !== '')
+			{
+				$alias = $row['discord_notifications'];
+				break;
+			}
+
+			if ((int) $row['forum_id'] === (int) $forum_id)
+			{
+				$alias = $row['discord_notifications'];
+			}
+		}
 		$this->db->sql_freeresult($result);
 
-		if ($data['discord_notifications'])
+		if ($alias !== '')
 		{
-			$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($data['discord_notifications']) . "'";
+			$sql = "SELECT url FROM {$table_prefix}discord_webhooks WHERE alias = '" . $this->db->sql_escape($alias) . "'";
 			$result = $this->db->sql_query($sql);
-			$data2 = $this->db->sql_fetchrow($result);
+			$data = $this->db->sql_fetchrow($result);
 			$this->db->sql_freeresult($result);
 
-			return $data2['url'];
+			return $data ? $data['url'] : false;
 		}
 
 		return false;

@@ -398,8 +398,8 @@ class discord_notifications_module
 	}
 
 	/**
-	 * Generates the section of the ACP page listing all of the forums, in order, with the radio button option
-	 * that allows the user to enable or disable discord notifications for that forum.
+	 * Generates the section of the ACP page listing all of the categories and forums, in order, with the webhook
+	 * that is notified for events in that forum (or, for a category, in every forum below it).
 	 */
 	private function generate_forum_section()
 	{
@@ -414,28 +414,54 @@ class discord_notifications_module
 			ORDER BY left_id";
 		$result = $this->db->sql_query($sql);
 
+		// The chain of forums enclosing the current row, outermost first
+		$ancestors = [];
+
 		while ($row = $this->db->sql_fetchrow($result))
 		{
-			// Category forums are displayed for organizational purposes, but have no configuration
-			if ($row['forum_type'] == FORUM_CAT)
+			while (!empty($ancestors) && end($ancestors)['right_id'] < $row['left_id'])
 			{
-				$tpl_row = [
-					'S_IS_CAT'		=> true,
-					'FORUM_NAME'	=> $row['forum_name'],
-					'PARENTS'		=> '',
-				];
-				$this->template->assign_block_vars('forumrow', $tpl_row);
+				array_pop($ancestors);
 			}
-			else if ($row['forum_type'] == FORUM_POST)
+
+			// A webhook mapped to a category overrides the mapping of everything below it,
+			// so those inputs are disabled (but keep their value) while the category has one
+			$category_ids = [];
+			$overridden = false;
+			foreach ($ancestors as $ancestor)
 			{
-				// The labels for all the inputs are constructed based on the forum IDs to make it easy to know which
-				$tpl_row = [
-					'S_IS_CAT'		=> false,
-					'FORUM_NAME'	=> $row['forum_name'],
-					'FORUM_ID'		=> $row['forum_id'],
-					'ALIAS'			=> $row['discord_notifications'],
-					'PARENTS'		=> '',
-				];
+				if ($ancestor['forum_type'] == FORUM_CAT)
+				{
+					$category_ids[] = $ancestor['forum_id'];
+					$overridden = $overridden || $ancestor['discord_notifications'] !== '';
+				}
+			}
+
+			$ancestors[] = [
+				'forum_id'				=> (int) $row['forum_id'],
+				'forum_type'			=> (int) $row['forum_type'],
+				'right_id'				=> (int) $row['right_id'],
+				'discord_notifications'	=> $row['discord_notifications'],
+			];
+
+			// Other forum types (links) are ignored
+			if ($row['forum_type'] != FORUM_CAT && $row['forum_type'] != FORUM_POST)
+			{
+				continue;
+			}
+
+			// The input names are built from the forum IDs, so the submitted form maps each value to its forum
+			$tpl_row = [
+				'S_IS_CAT'		=> $row['forum_type'] == FORUM_CAT,
+				'S_OVERRIDDEN'	=> $overridden,
+				'FORUM_NAME'	=> $row['forum_name'],
+				'FORUM_ID'		=> $row['forum_id'],
+				'ALIAS'			=> $row['discord_notifications'],
+				'CATEGORY_IDS'	=> implode(' ', $category_ids),
+				'PARENTS'		=> '',
+			];
+			if ($row['forum_type'] == FORUM_POST)
+			{
 				$parents = get_forum_parents($row);
 				if (is_array($parents))
 				{
@@ -444,9 +470,8 @@ class discord_notifications_module
 						$tpl_row['PARENTS'] .= $parent[0] . ' &rarr; ';
 					}
 				}
-				$this->template->assign_block_vars('forumrow', $tpl_row);
 			}
-			// Other forum types (links) are ignored
+			$this->template->assign_block_vars('forumrow', $tpl_row);
 		}
 		$this->db->sql_freeresult($result);
 	}

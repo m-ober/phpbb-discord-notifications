@@ -69,7 +69,8 @@ $lang = array_merge($lang, array(
 	'DN_USER_DELETE'				=> 'Benutzer gelöscht',
 
 	'DN_FORUM_SETTINGS'				=> 'Forenspezifische Konfiguration',
-	'DN_FORUM_DESCRIPTION'			=> 'Wähle aus, für welche Foren Benachrichtigungen (neues Thema, Antwort, ...) ausgelöst werden sollen.',
+	'DN_FORUM_DESCRIPTION'			=> 'Wähle aus, für welche Foren Benachrichtigungen (neues Thema, Antwort, ...) ausgelöst werden sollen. Ein für eine Kategorie gewählter Webhook gilt für alle Foren dieser Kategorie, deren eigene Einstellungen werden dann ignoriert.',
+	'DN_CATEGORY_PER_FORUM'			=> 'Pro Forum',
 
 	// Messages that appear after a user tries to send a test message
 	'DN_TEST_SUCCESS'				=> 'Erfolg! Die Test-Nachricht sollte jetzt im entsprechenden Discord-Kanal zu sehen sein.',

@@ -107,21 +107,21 @@
 		<p>{{ lang('DN_FORUM_DESCRIPTION') }}</p>
 		{% if loops.forumrow %}
 			{% for forum in loops.forumrow %}
-				{% if forum.S_IS_CAT %}
-					<p><strong>» {{ forum.FORUM_NAME }}</strong></p>
-				{% else %}
-					<dl>
+				<dl>
+					{% if forum.S_IS_CAT %}
+						<dt><label for="dn_forum_{{ forum.FORUM_ID }}"><strong>» {{ forum.FORUM_NAME }}</strong></label></dt>
+					{% else %}
 						<dt><i>{{ forum.PARENTS }}</i><label for="dn_forum_{{ forum.FORUM_ID }}">{{ forum.FORUM_NAME }}</label></dt>
-						<dd>
-							<select id="dn_forum_{{ forum.FORUM_ID }}" name="dn_forum[{{ forum.FORUM_ID }}]">
-								<option value="">({{ lang('DISABLED') }})</option>
-								{% for webhook in loops.webhookrow %}
-									<option value="{{ webhook.ALIAS }}"{% if forum.ALIAS == webhook.ALIAS %} selected{% endif %}>{{ webhook.ALIAS }}</option>
-								{% endfor %}
-							</select>
-						</dd>
-					</dl>
-				{% endif %}
+					{% endif %}
+					<dd>
+						<select id="dn_forum_{{ forum.FORUM_ID }}" name="dn_forum[{{ forum.FORUM_ID }}]"{% if forum.S_IS_CAT %} class="dn-category"{% endif %} data-dn-categories="{{ forum.CATEGORY_IDS }}"{% if forum.S_OVERRIDDEN %} disabled{% endif %}>
+							<option value="">({{ forum.S_IS_CAT ? lang('DN_CATEGORY_PER_FORUM') : lang('DISABLED') }})</option>
+							{% for webhook in loops.webhookrow %}
+								<option value="{{ webhook.ALIAS }}"{% if forum.ALIAS == webhook.ALIAS %} selected{% endif %}>{{ webhook.ALIAS }}</option>
+							{% endfor %}
+						</select>
+					</dd>
+				</dl>
 			{% else %}
 					<strong>{{ lang('NO_FORUMS') }}</strong>
 			{% endfor %}
@@ -134,5 +134,36 @@
 	</fieldset>
 
 </form>
+
+<script>
+	(function () {
+		'use strict';
+
+		var form = document.getElementById('acp_board');
+
+		// A webhook mapped to a category overrides everything below it: disable those inputs, but keep their value
+		function updateOverrides() {
+			var selects = form.querySelectorAll('select[data-dn-categories]');
+			for (var i = 0; i < selects.length; i++) {
+				var categoryIds = selects[i].getAttribute('data-dn-categories').split(' ');
+				var overridden = false;
+				for (var j = 0; j < categoryIds.length && !overridden; j++) {
+					var category = categoryIds[j] && document.getElementById('dn_forum_' + categoryIds[j]);
+					overridden = !!category && category.value !== '';
+				}
+				selects[i].disabled = overridden;
+			}
+		}
+
+		form.addEventListener('change', function (event) {
+			if (event.target.classList.contains('dn-category')) {
+				updateOverrides();
+			}
+		});
+
+		// Browsers may restore previously selected values when navigating back
+		window.addEventListener('pageshow', updateOverrides);
+	})();
+</script>
 
 {% include 'overall_footer.html' %}

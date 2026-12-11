@@ -90,7 +90,8 @@ $lang = array_merge($lang, array(
 	'DN_USER_DELETE'				=> 'Compte utilisateur supprimé',
 
 	'DN_FORUM_SETTINGS'				=> 'Forums concernés par les notifications',
-	'DN_FORUM_DESCRIPTION'			=> 'Permet de sélectionner les forums pour lesquels des évènements seront notifiés sur le serveur Discord, tels que ceux liés aux messages et aux sujets.',
+	'DN_FORUM_DESCRIPTION'			=> 'Permet de sélectionner les forums pour lesquels des évènements seront notifiés sur le serveur Discord, tels que ceux liés aux messages et aux sujets. Un webhook sélectionné pour une catégorie est utilisé pour tous les forums de cette catégorie, et les paramètres de ces forums sont alors ignorés.',
+	'DN_CATEGORY_PER_FORUM'			=> 'Par forum',
 
 	// Messages that appear after a user tries to send a test message
 	'DN_TEST_SUCCESS'				=> 'Test effectué avec succès ! Merci de vérifier sur le serveur Discord que le message de test apparait.',
