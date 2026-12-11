@@ -135,22 +135,55 @@ class notification_event_listener implements EventSubscriberInterface
 	}
 
 	/**
+	 * Approving the first post of a queued topic (the Approve button in viewtopic or in the MCP post details)
+	 * approves the whole topic, so it is announced as a topic approval, like approving from the topic queue.
+	 *
 	 * @param \phpbb\event\data $event Event object
 	 */
 	public function handle_post_approval_action($event)
 	{
-		$notification_type_config_name = 'discord_notification_type_post_approve';
-
-		// Verify that this notification type is enabled. If not, we have nothing further to do.
-		if ($this->notification_service->is_notification_type_enabled($notification_type_config_name))
+		$post_approve_enabled = $this->notification_service->is_notification_type_enabled('discord_notification_type_post_approve');
+		$topic_approve_enabled = $this->notification_service->is_notification_type_enabled('discord_notification_type_topic_approve');
+		if (!$post_approve_enabled && !$topic_approve_enabled)
 		{
-			foreach ($event['post_info'] as $post)
+			return;
+		}
+
+		// The post data also holds the columns of its topic and forum, as notify_topic_approved() expects
+		foreach ($event['post_info'] as $post)
+		{
+			// phpBB skips posts that were already approved, so nothing changed for them
+			if ((int) $post['post_visibility'] === ITEM_APPROVED)
 			{
-				$webhook_url = $this->notification_service->get_forum_notification_url($post['forum_id']);
-				if ($webhook_url)
-				{
-					$this->notify_post_approved($post, $webhook_url);
-				}
+				continue;
+			}
+
+			// The post data holds the state from before the approval. Like phpBB's own notifications, only a new
+			// queued topic counts: re-approving an edited first post or restoring a soft-deleted one also leaves
+			// the topic with no approved posts, but the topic was already public.
+			$is_topic_approval = $event['action'] === 'approve'
+				&& (int) $post['post_visibility'] === ITEM_UNAPPROVED
+				&& (int) $post['post_id'] === (int) $post['topic_first_post_id']
+				&& !$post['topic_posts_approved'];
+			$notification_enabled = $is_topic_approval ? $topic_approve_enabled : $post_approve_enabled;
+			if (!$notification_enabled)
+			{
+				continue;
+			}
+
+			$webhook_url = $this->notification_service->get_forum_notification_url($post['forum_id']);
+			if (!$webhook_url)
+			{
+				continue;
+			}
+
+			if ($is_topic_approval)
+			{
+				$this->notify_topic_approved($post, $webhook_url);
+			}
+			else
+			{
+				$this->notify_post_approved($post, $webhook_url);
 			}
 		}
 	}
