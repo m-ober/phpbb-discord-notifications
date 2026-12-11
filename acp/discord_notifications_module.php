@@ -33,9 +33,6 @@ class discord_notifications_module
 	/** @var string */
 	public $u_action;
 
-	/** @var \phpbb\cache\driver\driver_interface */
-	protected $cache;
-
 	/** @var \phpbb\config\config */
 	protected $config;
 
@@ -67,7 +64,6 @@ class discord_notifications_module
 	{
 		global $phpbb_container;
 
-		$this->cache = $phpbb_container->get('cache.driver');
 		$this->config = $phpbb_container->get('config');
 		$this->db = $phpbb_container->get('dbal.conn');
 		$this->language = $phpbb_container->get('language');
@@ -580,13 +576,12 @@ class discord_notifications_module
 	}
 
 	/**
-	 * Logs the settings change, clears the cached data and shows the "settings saved" message.
+	 * Logs the settings change and shows the "settings saved" message.
 	 * Does not return. An AJAX request (deleting from the list) gets the message as JSON.
 	 */
 	private function finish_save()
 	{
 		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-		$this->cache->destroy('mober_discord_notifications');
 
 		if ($this->request->is_ajax())
 		{
