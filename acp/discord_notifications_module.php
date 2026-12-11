@@ -255,19 +255,7 @@ class discord_notifications_module
 				$this->config->set('discord_notification_default_webhook', '');
 			}
 
-			$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-			$this->cache->destroy('mober_discord_notifications');
-
-			if ($this->request->is_ajax())
-			{
-				$json_response = new \phpbb\json_response;
-				$json_response->send([
-					'MESSAGE_TITLE'	=> $this->language->lang('INFORMATION'),
-					'MESSAGE_TEXT'	=> $this->language->lang('DN_SETTINGS_SAVED'),
-					'REFRESH_DATA'	=> ['time' => 3],
-				]);
-			}
-			trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+			$this->finish_save();
 		}
 		else
 		{
@@ -354,10 +342,7 @@ class discord_notifications_module
 				$this->config->set('discord_notification_default_webhook', $new_alias);
 			}
 
-			$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-			$this->cache->destroy('mober_discord_notifications');
-
-			trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+			$this->finish_save();
 		}
 
 		$this->template->assign_vars([
@@ -423,12 +408,7 @@ class discord_notifications_module
 		$this->config->set('discord_notifications_connect_timeout', $connect_timeout);
 		$this->config->set('discord_notifications_exec_timeout', $exec_timeout);
 
-		// Log the settings change
-		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-		// Destroy any cached discord notification data
-		$this->cache->destroy('mober_discord_notifications');
-
-		trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+		$this->finish_save();
 	}
 
 	private function process_webhooks_form_submit()
@@ -461,12 +441,7 @@ class discord_notifications_module
 			$this->db->sql_query($sql);
 		}
 
-		// Log the settings change
-		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-		// Destroy any cached discord notification data
-		$this->cache->destroy('mober_discord_notifications');
-
-		trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+		$this->finish_save();
 	}
 
 	private function process_mapping_form_submit()
@@ -501,12 +476,7 @@ class discord_notifications_module
 
 		$this->config->set('discord_notification_default_webhook', $this->request->variable('dn_webhook_default', '', true));
 
-		// Log the settings change
-		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
-		// Destroy any cached discord notification data
-		$this->cache->destroy('mober_discord_notifications');
-
-		trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
+		$this->finish_save();
 	}
 
 	private function generate_webhook_section()
@@ -607,6 +577,27 @@ class discord_notifications_module
 			$this->template->assign_block_vars('forumrow', $tpl_row);
 		}
 		$this->db->sql_freeresult($result);
+	}
+
+	/**
+	 * Logs the settings change, clears the cached data and shows the "settings saved" message.
+	 * Does not return. An AJAX request (deleting from the list) gets the message as JSON.
+	 */
+	private function finish_save()
+	{
+		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
+		$this->cache->destroy('mober_discord_notifications');
+
+		if ($this->request->is_ajax())
+		{
+			$json_response = new \phpbb\json_response;
+			$json_response->send([
+				'MESSAGE_TITLE'	=> $this->language->lang('INFORMATION'),
+				'MESSAGE_TEXT'	=> $this->language->lang('DN_SETTINGS_SAVED'),
+				'REFRESH_DATA'	=> ['time' => 3],
+			]);
+		}
+		trigger_error($this->language->lang('DN_SETTINGS_SAVED') . adm_back_link($this->u_action));
 	}
 
 	private function validate_post_request()
