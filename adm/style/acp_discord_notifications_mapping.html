@@ -71,6 +71,11 @@
 				<label><input type="radio" class="radio" name="dn_post_approve" value="0" {% if not DN_POST_APPROVE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
 		</dl>
 		<dl>
+			<dt><label>{{ lang('DN_POST_REACTION') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_POST_REACTION_DESCRIPTION') }}</span></dt>
+			<dd><label><input type="radio" class="radio" name="dn_post_reaction" value="1" {% if DN_POST_REACTION %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="dn_post_reaction" value="0" {% if not DN_POST_REACTION %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>
+		</dl>
+		<dl>
 			<dt><label>{{ lang('DN_TOPIC_CREATE') ~ lang('COLON') }}</label></dt>
 			<dd><label><input type="radio" class="radio" name="dn_topic_create" value="1" {% if DN_TOPIC_CREATE %}checked="checked"{% endif %}/> {{ lang('YES') }}</label>
 				<label><input type="radio" class="radio" name="dn_topic_create" value="0" {% if not DN_TOPIC_CREATE %}checked="checked"{% endif %} /> {{ lang('NO') }}</label></dd>

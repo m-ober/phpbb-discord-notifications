@@ -148,6 +148,7 @@ class discord_notifications_module
 			'DN_POST_LOCK'					=> $this->config['discord_notification_type_post_lock'],
 			'DN_POST_UNLOCK'				=> $this->config['discord_notification_type_post_unlock'],
 			'DN_POST_APPROVE'				=> $this->config['discord_notification_type_post_approve'],
+			'DN_POST_REACTION'				=> $this->config['discord_notification_type_post_reaction'],
 
 			'DN_TOPIC_CREATE'				=> $this->config['discord_notification_type_topic_create'],
 			'DN_TOPIC_UPDATE'				=> $this->config['discord_notification_type_topic_update'],
@@ -459,6 +460,7 @@ class discord_notifications_module
 		$this->config->set('discord_notification_type_post_lock', $this->request->variable('dn_post_lock', 0));
 		$this->config->set('discord_notification_type_post_unlock', $this->request->variable('dn_post_unlock', 0));
 		$this->config->set('discord_notification_type_post_approve', $this->request->variable('dn_post_approve', 0));
+		$this->config->set('discord_notification_type_post_reaction', $this->request->variable('dn_post_reaction', 0));
 
 		$this->config->set('discord_notification_type_topic_create', $this->request->variable('dn_topic_create', 0));
 		$this->config->set('discord_notification_type_topic_update', $this->request->variable('dn_topic_update', 0));

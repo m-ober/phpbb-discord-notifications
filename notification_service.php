@@ -231,6 +231,36 @@ class notification_service
 	}
 
 	/**
+	 * Runs a query to fetch the data needed to describe a post: its author, topic and forum, and the visibility of
+	 * the post and its topic.
+	 *
+	 * @param int $post_id The ID of the post to query
+	 * @return array containing data about the post, or an empty array if the post does not exist
+	 */
+	public function query_post_details($post_id)
+	{
+		if (!is_numeric($post_id))
+		{
+			return [];
+		}
+
+		$sql = 'SELECT
+				p.post_id, p.poster_id, p.post_username, p.post_visibility, u.username,
+				t.topic_id, t.topic_title, t.topic_visibility,
+				f.forum_id, f.forum_name
+			FROM ' . POSTS_TABLE . ' p
+			JOIN ' . TOPICS_TABLE . ' t ON t.topic_id = p.topic_id
+			JOIN ' . FORUMS_TABLE . ' f ON f.forum_id = p.forum_id
+			LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = p.poster_id
+			WHERE p.post_id = ' . (int) $post_id;
+		$result = $this->db->sql_query($sql);
+		$data = $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+
+		return $data ?: [];
+	}
+
+	/**
 	 * Retrieves the name of a user from the database when given an ID
 	 *
 	 * @param int $user_id The ID of the user to query

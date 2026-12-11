@@ -27,6 +27,7 @@ class notification_event_listener implements EventSubscriberInterface
 	const EMOJI_UNLOCK	= '🔓';
 	const EMOJI_USER	= '👥';
 	const EMOJI_BAN		= '🚫';
+	const EMOJI_REACTION	= '👍';
 
 	const ELLIPSIS = '…';
 
@@ -49,6 +50,9 @@ class notification_event_listener implements EventSubscriberInterface
 	/** @var string php file extension  */
 	protected $php_ext;
 
+	/** @var \canidev\reactions\libraries\reaction_manager|null Only set if the cBB Reactions extension is enabled */
+	protected $reaction_manager;
+
 	/**
 	 * Constructor
 	 *
@@ -56,19 +60,22 @@ class notification_event_listener implements EventSubscriberInterface
 	 * @param \mober\discordnotifications\notification_service $notification_service
 	 * @param \phpbb\user                                      $user
 	 * @param string                                           $php_ext
+	 * @param \canidev\reactions\libraries\reaction_manager|null $reaction_manager
 	 * @access public
 	 */
 	public function __construct(
 		\phpbb\language\language $language,
 		\mober\discordnotifications\notification_service $notification_service,
 		\phpbb\user $user,
-		$php_ext
+		$php_ext,
+		$reaction_manager = null
 	)
 	{
 		$this->language = $language;
 		$this->notification_service = $notification_service;
 		$this->user = $user;
 		$this->php_ext = $php_ext;
+		$this->reaction_manager = $reaction_manager;
 
 		// Add notifications text from the langauge file
 		$this->language->add_lang('discord_notification_messages', 'mober/discordnotifications');
@@ -106,6 +113,8 @@ class notification_event_listener implements EventSubscriberInterface
 			'core.approve_topics_after'			=> 'handle_topic_approval_action',
 			// Post approval
 			'core.approve_posts_after'			=> 'handle_post_approval_action',
+			// A reaction was added to or removed from a post (cBB Reactions extension)
+			'reactions.add_remove_after'		=> 'handle_post_reaction_action',
 		];
 	}
 
@@ -186,6 +195,43 @@ class notification_event_listener implements EventSubscriberInterface
 				$this->notify_post_approved($post, $webhook_url);
 			}
 		}
+	}
+
+	/**
+	 * Handles a reaction being added to or removed from a post. Only added reactions generate a notification.
+	 * This event is dispatched by the cBB Reactions extension; without that extension it never fires.
+	 *
+	 * @param \phpbb\event\data $event Event object -- [mode, post_id, user_id, reaction_id]
+	 */
+	public function handle_post_reaction_action($event)
+	{
+		if ($event['mode'] !== 'add_reaction' || !$this->notification_service->is_notification_type_enabled('discord_notification_type_post_reaction'))
+		{
+			return;
+		}
+
+		// The event only carries IDs, so fetch the rest. We don't send notifications for content that is hidden from normal users.
+		$post_data = $this->notification_service->query_post_details($event['post_id']);
+		if (empty($post_data) || $this->is_hidden($post_data['topic_visibility']) || $this->is_hidden($post_data['post_visibility']))
+		{
+			return;
+		}
+
+		$webhook_url = $this->notification_service->get_forum_notification_url($post_data['forum_id']);
+		if (!$webhook_url)
+		{
+			return;
+		}
+
+		$reaction_user_name = $this->notification_service->query_user_name($event['user_id']);
+		$post_data['reaction_user_id'] = $event['user_id'];
+		$post_data['reaction_user_name'] = $reaction_user_name ?: $this->language->lang('UNKNOWN_USER');
+
+		// The title of the reaction, e.g. "Like", already translated by cBB Reactions
+		$reaction_title = $this->reaction_manager ? $this->reaction_manager->get($event['reaction_id'])->get_title() : '';
+		$post_data['reaction_title'] = $reaction_title !== '' ? $reaction_title : $this->language->lang('UNKNOWN_REACTION');
+
+		$this->notify_post_reaction($post_data, $webhook_url);
 	}
 
 	/**
@@ -792,6 +838,35 @@ class notification_event_listener implements EventSubscriberInterface
 		$preview = $this->format_text_for_discord($data['post_text']);
 
 		$this->notification_service->send_discord_notification($color, $message, $webhook_url, $this->language->lang('PREVIEW'), $preview);
+	}
+
+	/**
+	 * Sends a notification to Discord when a user reacts to a post.
+	 *
+	 * @param array  $data Post data, plus the ID and name of the user who reacted
+	 * @param string $webhook_url
+	 */
+	private function notify_post_reaction($data, $webhook_url)
+	{
+		// Constant properties for this notification type
+		$color = self::COLOR_BRIGHT_PURPLE;
+		$emoji = self::EMOJI_REACTION;
+
+		// Guests' posts keep the name they entered in post_username
+		$poster_name = ((int) $data['poster_id'] === ANONYMOUS && $data['post_username'] !== '') ? $data['post_username'] : $data['username'];
+		$poster_name = empty($poster_name) ? $this->language->lang('UNKNOWN_USER') : $poster_name;
+
+		// Construct the notification message using the post data
+		$reaction_user_link = $this->generate_user_link($data['reaction_user_id'], $data['reaction_user_name']);
+		$post_link = $this->generate_post_link($data['topic_id'], $data['post_id'], $this->language->lang('POST'));
+		$user_link = $this->generate_user_link($data['poster_id'], $poster_name);
+		$topic_link = $this->generate_topic_link($data['topic_id'], $data['topic_title']);
+		$forum_link = $this->generate_forum_link($data['forum_id'], $data['forum_name']);
+		$message = sprintf($this->language->lang('REACTION_POST'),
+			$emoji, $reaction_user_link, $data['reaction_title'], $post_link, $user_link, $topic_link, $forum_link
+		);
+
+		$this->notification_service->send_discord_notification($color, $message, $webhook_url);
 	}
 
 	/**

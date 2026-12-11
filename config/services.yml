@@ -16,5 +16,6 @@ services:
             - '@mober.discordnotifications.notification_service'
             - '@user'
             - '%core.php_ext%'
+            - '@?canidev.reactions.manager'
         tags:
             - { name: event.listener }

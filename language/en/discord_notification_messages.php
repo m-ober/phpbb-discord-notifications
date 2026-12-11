@@ -32,6 +32,7 @@ $lang = array_merge($lang, array(
 	'LOCK_POST'					=> '%s The %s written by user %s in the topic titled %s in the %s forum has been locked', // %s == emoji, post, user, topic, forum
 	'UNLOCK_POST'				=> '%s The %s written by user %s in the topic titled %s in the %s forum has been unlocked', // %s == emoji, post, user, topic, forum
 	'APPROVE_POST'				=> '%s The %s written by user %s in the topic titled %s in the %s forum has been approved', // %s == emoji, post, user, topic, forum
+	'REACTION_POST'				=> '%s %s reacted with “%s” to the %s written by user %s in the topic titled %s in the %s forum', // %s == emoji, reacting user, reaction, post, user, topic, forum
 
 	// Topic Notifications
 	'CREATE_TOPIC'				=> '%s %s created a new topic titled %s in the %s forum', // %s == emoji, user, topic, forum
@@ -56,6 +57,7 @@ $lang = array_merge($lang, array(
 	'OTHER'						=> 'other',
 	'OTHERS'					=> 'others',
 	'UNKNOWN_USER'				=> '{user}',
+	'UNKNOWN_REACTION'			=> '{reaction}',
 	'UNKNOWN_FORUM'				=> '{forum}',
 	'UNKNOWN_TOPIC'				=> '{topic}',
 ));
