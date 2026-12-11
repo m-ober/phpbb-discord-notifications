@@ -284,7 +284,8 @@ class discord_notifications_module
 	}
 
 	/**
-	 * Shows the page for editing the URL of a webhook, and saves it when that page is submitted.
+	 * Shows the page for editing the alias and URL of a webhook, and saves them when that page is submitted.
+	 * Renaming also moves all forum mappings and the global events setting over to the new alias.
 	 *
 	 * @return bool false if there is no webhook with the requested alias
 	 */
@@ -310,8 +311,50 @@ class discord_notifications_module
 				trigger_error($this->language->lang('DN_WEBHOOK_URL_INVALID') . adm_back_link($u_edit), E_USER_WARNING);
 			}
 
-			$sql = "UPDATE {$table_prefix}discord_webhooks SET url = '" . $this->db->sql_escape($url) . "' WHERE alias = '" . $this->db->sql_escape($alias) . "'";
+			// An empty alias can only be sent by bypassing the required field: keep the current one
+			$new_alias = $this->request->variable('dn_webhook_alias', '', true);
+			if ($new_alias === '')
+			{
+				$new_alias = $alias;
+			}
+
+			// The alias is the primary key. Excluding the current alias allows changing only its case on
+			// databases that compare case-insensitively.
+			if ($new_alias !== $alias)
+			{
+				$sql = "SELECT alias FROM {$table_prefix}discord_webhooks
+					WHERE alias = '" . $this->db->sql_escape($new_alias) . "'
+						AND alias <> '" . $this->db->sql_escape($alias) . "'";
+				$result = $this->db->sql_query_limit($sql, 1);
+				$alias_exists = $this->db->sql_fetchrow($result) !== false;
+				$this->db->sql_freeresult($result);
+				if ($alias_exists)
+				{
+					trigger_error($this->language->lang('DN_WEBHOOK_ALIAS_EXISTS', $new_alias) . adm_back_link($u_edit), E_USER_WARNING);
+				}
+			}
+
+			$this->db->sql_transaction('begin');
+
+			$sql = "UPDATE {$table_prefix}discord_webhooks
+				SET alias = '" . $this->db->sql_escape($new_alias) . "', url = '" . $this->db->sql_escape($url) . "'
+				WHERE alias = '" . $this->db->sql_escape($alias) . "'";
 			$this->db->sql_query($sql);
+
+			if ($new_alias !== $alias)
+			{
+				$sql = "UPDATE " . FORUMS_TABLE . "
+					SET discord_notifications = '" . $this->db->sql_escape($new_alias) . "'
+					WHERE discord_notifications = '" . $this->db->sql_escape($alias) . "'";
+				$this->db->sql_query($sql);
+			}
+
+			$this->db->sql_transaction('commit');
+
+			if ($new_alias !== $alias && $this->config['discord_notification_default_webhook'] === $alias)
+			{
+				$this->config->set('discord_notification_default_webhook', $new_alias);
+			}
 
 			$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'ACP_DISCORD_NOTIFICATIONS_LOG_UPDATE');
 			$this->cache->destroy('mober_discord_notifications');

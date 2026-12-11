@@ -10,6 +10,12 @@
 	<fieldset>
 		<legend>{{ DN_WEBHOOK_ALIAS }}</legend>
 		<dl>
+			<dt><label for="dn_webhook_alias">{{ lang('DN_WEBHOOK_ALIAS') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_WEBHOOK_NEW_ALIAS_DESCRIPTION') }}</span></dt>
+			<dd>
+				<input id="dn_webhook_alias" name="dn_webhook_alias" type="text" value="{{ DN_WEBHOOK_ALIAS }}" size="100" maxlength="255" required />
+			</dd>
+		</dl>
+		<dl>
 			<dt><label for="dn_webhook_url">{{ lang('DN_WEBHOOK_NEW_URL') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_WEBHOOK_NEW_URL_DESCRIPTION') }}</span></dt>
 			<dd>
 				<input id="dn_webhook_url" name="dn_webhook_url" type="text" value="{{ DN_WEBHOOK_URL }}" size="100" maxlength="255" required />
