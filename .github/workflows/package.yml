@@ -52,5 +52,6 @@ jobs:
               uses: softprops/action-gh-release@v3
               with:
                   draft: true
+                  prerelease: ${{ contains(github.ref_name, '-rc') }}
                   fail_on_unmatched_files: true
                   files: build/upload/*.zip
