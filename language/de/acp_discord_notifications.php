@@ -36,6 +36,9 @@ $lang = array_merge($lang, array(
 	'DN_CONNECT_TO_DESCRIPTION'		=> 'Zeit in Sekunden, die maximal auf einen Verbindungsaufbau gewartet wird.',
 	'DN_EXEC_TIMEOUT'				=> 'Timeout Übertragung',
 	'DN_EXEC_TO_DESCRIPTION'		=> 'Maximale Zeit in Sekunden, die die Datenübertragung dauern darf.',
+	'DN_NOTIFICATION_LANGUAGE'		=> 'Sprache der Benachrichtigungen',
+	'DN_NOTIFICATION_LANGUAGE_DESCRIPTION'	=> 'Sprache der Nachrichten, die an Discord gesendet werden. Es werden nur Sprachen angezeigt, die im Board installiert sind und für die es eine Übersetzung der Erweiterung gibt. Gibt es für die Sprache des Benutzers keine Übersetzung der Erweiterung, wird die Standardsprache des Boards verwendet.',
+	'DN_NOTIFICATION_LANGUAGE_USER'	=> 'Sprache des Benutzers, der das Ereignis ausgelöst hat',
 	'DN_TEST_SETTINGS'				=> 'Test',
 
 	'DN_WEBHOOK_SETTINGS'			=> 'Einträge Bearbeiten',
@@ -84,4 +87,5 @@ $lang = array_merge($lang, array(
 	'DN_WEBHOOK_URL_INVALID'		=> 'Die Webhook-URL ist ungültig. Bitte überprüfe die Konfiguration.',
 	'DN_WEBHOOK_ALIAS_EXISTS'		=> 'Ein Eintrag mit dem Alias „%s“ existiert bereits. Bitte wähle einen anderen Alias.',
 	'DN_POST_PREVIEW_INVALID'		=> 'Länge der Vorschau muss zwischen %1$d und %2$d Zeichen sein (oder 0 zum Deaktivieren der Vorschau).',
+	'DN_NOTIFICATION_LANGUAGE_INVALID'	=> 'Die ausgewählte Sprache für Benachrichtigungen ist nicht verfügbar.',
 ));

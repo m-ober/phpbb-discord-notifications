@@ -36,6 +36,9 @@ $lang = array_merge($lang, array(
 	'DN_CONNECT_TO_DESCRIPTION'		=> 'Timeout in seconds to establish a connection to the Webhook endpoint.',
 	'DN_EXEC_TIMEOUT'				=> 'Transfer timeout',
 	'DN_EXEC_TO_DESCRIPTION'		=> 'Timeout in seconds for data transfer.',
+	'DN_NOTIFICATION_LANGUAGE'		=> 'Notification language',
+	'DN_NOTIFICATION_LANGUAGE_DESCRIPTION'	=> 'Language of the messages sent to Discord. Only languages that are installed on the board and translated by this extension are listed. If the extension has no translation for the user’s language, the board’s default language is used.',
+	'DN_NOTIFICATION_LANGUAGE_USER'	=> 'Language of the user who triggered the event',
 	'DN_TEST_SETTINGS'				=> 'Test Settings',
 
 	'DN_WEBHOOK_SETTINGS'			=> 'Edit entries',
@@ -84,4 +87,5 @@ $lang = array_merge($lang, array(
 	'DN_WEBHOOK_URL_INVALID'		=> 'Discord webhook URL must be a full and valid URL.',
 	'DN_WEBHOOK_ALIAS_EXISTS'		=> 'An entry with the alias “%s” already exists. Please choose a different alias.',
 	'DN_POST_PREVIEW_INVALID'		=> 'Post preview length must be a number between %1$d and %2$d, or 0 to disable previews.',
+	'DN_NOTIFICATION_LANGUAGE_INVALID'	=> 'The selected notification language is not available.',
 ));

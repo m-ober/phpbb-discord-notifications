@@ -36,17 +36,28 @@ class notification_service
 	/** @var \phpbb\log\log $log */
 	protected $log;
 
+	/** @var \phpbb\extension\manager */
+	protected $extension_manager;
+
+	/** @var string */
+	protected $php_ext;
+
 	/**
 	 * Constructor
 	 *
 	 * @param \phpbb\config\config              $config
 	 * @param \phpbb\db\driver\driver_interface $db
+	 * @param \phpbb\log\log                    $log
+	 * @param \phpbb\extension\manager          $extension_manager
+	 * @param string                            $php_ext
 	 */
-	public function __construct(\phpbb\config\config $config, \phpbb\db\driver\driver_interface $db, \phpbb\log\log $log)
+	public function __construct(\phpbb\config\config $config, \phpbb\db\driver\driver_interface $db, \phpbb\log\log $log, \phpbb\extension\manager $extension_manager, $php_ext)
 	{
 		$this->config = $config;
 		$this->db = $db;
 		$this->log = $log;
+		$this->extension_manager = $extension_manager;
+		$this->php_ext = $php_ext;
 	}
 
 	/**
@@ -58,6 +69,57 @@ class notification_service
 	public function is_notification_type_enabled($notification_type)
 	{
 		return $this->config['discord_notifications_enabled'] == 1 && $this->config[$notification_type] == 1;
+	}
+
+	/**
+	 * Get the language that messages sent to Discord are written in
+	 *
+	 * @param string $user_lang ISO code of the language of the user who triggered the event
+	 * @return string ISO code of the language set in the ACP, or $user_lang if none is set
+	 */
+	public function get_notification_language($user_lang)
+	{
+		$notification_lang = $this->config['discord_notifications_language'];
+		return $notification_lang !== '' ? $notification_lang : (string) $user_lang;
+	}
+
+	/**
+	 * Get the board's default language, used when a message has no translation in the notification language
+	 *
+	 * @return string ISO code of the board's default language
+	 */
+	public function get_board_language()
+	{
+		return $this->config['default_lang'];
+	}
+
+	/**
+	 * Get the languages that messages sent to Discord can be written in: the language packs installed on the
+	 * board that this extension also has a translation of the messages for
+	 *
+	 * @return array Local language names, keyed by ISO code
+	 */
+	public function get_installed_languages()
+	{
+		$sql = 'SELECT lang_iso, lang_local_name
+			FROM ' . LANG_TABLE . '
+			ORDER BY lang_english_name';
+		$result = $this->db->sql_query($sql);
+
+		// Same path that phpBB's language file loader looks the messages up at
+		$language_path = $this->extension_manager->get_extension_path('mober/discordnotifications', true) . 'language/';
+
+		$languages = [];
+		while ($row = $this->db->sql_fetchrow($result))
+		{
+			if (file_exists($language_path . basename($row['lang_iso']) . '/discord_notification_messages.' . $this->php_ext))
+			{
+				$languages[$row['lang_iso']] = $row['lang_local_name'];
+			}
+		}
+		$this->db->sql_freeresult($result);
+
+		return $languages;
 	}
 
 	/**

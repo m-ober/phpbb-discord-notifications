@@ -57,6 +57,9 @@ $lang = array_merge($lang, array(
 	'DN_CONNECT_TO_DESCRIPTION'		=> 'Délai d‘attente en secondes pour établir une connexion au point de terminaison Webhook.',
 	'DN_EXEC_TIMEOUT'				=> 'Délai de transfert',
 	'DN_EXEC_TO_DESCRIPTION'		=> 'Délai d‘attente en secondes pour le transfert de données.',
+	'DN_NOTIFICATION_LANGUAGE'		=> 'Langue des notifications',
+	'DN_NOTIFICATION_LANGUAGE_DESCRIPTION'	=> 'Langue des messages envoyés sur Discord. Seules les langues installées sur le forum et dans lesquelles l’extension est traduite sont proposées. Si l’extension n’est pas traduite dans la langue du membre, la langue par défaut du forum est utilisée.',
+	'DN_NOTIFICATION_LANGUAGE_USER'	=> 'Langue du membre à l’origine de l’évènement',
 	'DN_TEST_SETTINGS'				=> 'Paramètres d‘essai',
 
 	'DN_WEBHOOK_SETTINGS'			=> 'Modifier les entrées',
@@ -105,4 +108,5 @@ $lang = array_merge($lang, array(
 	'DN_WEBHOOK_URL_INVALID'		=> 'L’adresse URL Webhook du serveur Discord doit être complète et correspondre à une adresse URL valide.',
 	'DN_WEBHOOK_ALIAS_EXISTS'		=> 'Une entrée avec l’alias « %s » existe déjà. Merci de choisir un autre alias.',
 	'DN_POST_PREVIEW_INVALID'		=> 'La longueur de l’aperçu des messages doit être comprise entre %1$d et %2$d ou définie sur 0 pour la désactivation de l’aperçu.',
+	'DN_NOTIFICATION_LANGUAGE_INVALID'	=> 'La langue sélectionnée pour les notifications n’est pas disponible.',
 ));

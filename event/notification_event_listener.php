@@ -37,7 +37,7 @@ class notification_event_listener implements EventSubscriberInterface
 	const COLOR_BRIGHT_ORANGE	= 0xD66539;
 	const COLOR_BRIGHT_PURPLE	= 0xD635E8;
 
-	/** @var \phpbb\language\language */
+	/** @var \phpbb\language\language Language of the messages sent to Discord, not the board's language object */
 	protected $language;
 
 	/** @var \mober\discordnotifications\notification_service */
@@ -52,7 +52,7 @@ class notification_event_listener implements EventSubscriberInterface
 	/**
 	 * Constructor
 	 *
-	 * @param \phpbb\language\language                         $language
+	 * @param \phpbb\language\language                         $language             Separate object for the notification messages
 	 * @param \mober\discordnotifications\notification_service $notification_service
 	 * @param \phpbb\user                                      $user
 	 * @param string                                           $php_ext
@@ -70,7 +70,10 @@ class notification_event_listener implements EventSubscriberInterface
 		$this->user = $user;
 		$this->php_ext = $php_ext;
 
-		// Add notifications text from the langauge file
+		// Load the notification messages in the language set in the ACP. If the extension has no translation
+		// for it, phpBB falls back to the board's default language and then to English.
+		$this->language->set_default_language($this->notification_service->get_board_language());
+		$this->language->set_user_language($this->notification_service->get_notification_language($this->user->lang_name));
 		$this->language->add_lang('discord_notification_messages', 'mober/discordnotifications');
 	}
 
