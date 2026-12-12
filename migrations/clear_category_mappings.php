@@ -23,11 +23,11 @@ class clear_category_mappings extends \phpbb\db\migration\migration
 	public function update_data()
 	{
 		return [
-			['custom', [[$this, 'clear_category_mappings']]],
+			['custom', [[$this, 'clear_category_webhooks']]],
 		];
 	}
 
-	public function clear_category_mappings()
+	public function clear_category_webhooks()
 	{
 		$sql = 'UPDATE ' . $this->table_prefix . "forums
 			SET discord_notifications = ''
