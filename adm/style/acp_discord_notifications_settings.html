@@ -26,6 +26,17 @@
 			</dd>
 		</dl>
 		<dl>
+			<dt><label for="dn_notification_language">{{ lang('DN_NOTIFICATION_LANGUAGE') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_NOTIFICATION_LANGUAGE_DESCRIPTION') }}</span></dt>
+			<dd>
+				<select id="dn_notification_language" name="dn_notification_language">
+					<option value="">{{ lang('DN_NOTIFICATION_LANGUAGE_USER') }}</option>
+					{% for language in loops.languagerow %}
+						<option value="{{ language.ISO }}"{% if language.S_SELECTED %} selected="selected"{% endif %}>{{ language.NAME }}</option>
+					{% endfor %}
+				</select>
+			</dd>
+		</dl>
+		<dl>
 			<dt><label for="dn_connect_to">{{ lang('DN_CONNECT_TIMEOUT') ~ lang('COLON') }}</label><br /><span>{{ lang('DN_CONNECT_TO_DESCRIPTION') }}</span></dt>
 			<dd>
 				<input id="dn_connect_to" name="dn_connect_to" type="text" value="{{ DN_CONNECT_TIMEOUT }}" size="4" maxlength="4" />

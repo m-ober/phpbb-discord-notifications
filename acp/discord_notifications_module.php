@@ -130,6 +130,8 @@ class discord_notifications_module
 				{
 					$this->process_settings_form_submit();
 				}
+
+				$this->generate_language_section();
 				break;
 		}
 
@@ -399,8 +401,16 @@ class discord_notifications_module
 		$connect_timeout = max(1, (int) $this->request->variable('dn_connect_to', 0));
 		$exec_timeout = max(1, (int) $this->request->variable('dn_exec_to', 0));
 
+		// An empty value means the language of the user who triggered the event
+		$notification_lang = $this->request->variable('dn_notification_language', '');
+		if ($notification_lang !== '' && !array_key_exists($notification_lang, $this->notification_service->get_installed_languages()))
+		{
+			trigger_error($this->language->lang('DN_NOTIFICATION_LANGUAGE_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
+		}
+
 		$this->config->set('discord_notifications_enabled', $master_enable);
 		$this->config->set('discord_notifications_post_preview_length', $preview_length);
+		$this->config->set('discord_notifications_language', $notification_lang);
 		$this->config->set('discord_notifications_connect_timeout', $connect_timeout);
 		$this->config->set('discord_notifications_exec_timeout', $exec_timeout);
 
@@ -494,6 +504,23 @@ class discord_notifications_module
 			$this->template->assign_block_vars('webhookrow', $tpl_row);
 		}
 		$this->db->sql_freeresult($result);
+	}
+
+	/**
+	 * Lists the installed language packs to choose the language of the notification messages from
+	 */
+	private function generate_language_section()
+	{
+		$notification_lang = $this->config['discord_notifications_language'];
+
+		foreach ($this->notification_service->get_installed_languages() as $lang_iso => $lang_name)
+		{
+			$this->template->assign_block_vars('languagerow', [
+				'ISO'			=> $lang_iso,
+				'NAME'			=> $lang_name,
+				'S_SELECTED'	=> $lang_iso === $notification_lang,
+			]);
+		}
 	}
 
 	/**

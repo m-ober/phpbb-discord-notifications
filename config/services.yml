@@ -8,11 +8,20 @@ services:
             - '@config'
             - '@dbal.conn'
             - '@log'
+            - '@ext.manager'
+            - '%core.php_ext%'
+
+    # Language for the messages sent to Discord. This is a separate object from the board's `language` service,
+    # so that loading messages in another language does not change the strings shown on the page.
+    mober.discordnotifications.language:
+        class: phpbb\language\language
+        arguments:
+            - '@language.loader'
 
     mober.discordnotifications.listener:
         class: mober\discordnotifications\event\notification_event_listener
         arguments:
-            - '@language'
+            - '@mober.discordnotifications.language'
             - '@mober.discordnotifications.notification_service'
             - '@user'
             - '%core.php_ext%'
